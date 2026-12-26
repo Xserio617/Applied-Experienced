@@ -6,6 +6,7 @@ import appeng.menu.locator.MenuLocators;
 import com.mojang.logging.annotations.MethodsReturnNonnullByDefault;
 import es.degrassi.appex.block.entity.ExperienceConverterEntity;
 import es.degrassi.experiencelib.common.ExperienceLibRegistration;
+import es.degrassi.experiencelib.common.config.ExperienceLibConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -65,12 +66,13 @@ public class ExperienceConverterBlock extends Block implements EntityBlock {
   protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                         InteractionHand hand, BlockHitResult hitResult) {
     if (level.isClientSide()) return InteractionResult.SUCCESS;
+    long amount = ExperienceLibConfig.get().XP_AMOUNT.get();
     if (level.getBlockEntity(pos) instanceof ExperienceConverterEntity entity) {
       try (Transaction root = Transaction.openRoot()) {
         if (stack.is(Items.GLASS_BOTTLE)) {
           try (Transaction sub = Transaction.open(root)) {
-            long extracted = entity.getExperienceTank().extract(0, 7, sub);
-            if (extracted == 7) {
+            long extracted = entity.getExperienceTank().extract(0, amount, sub);
+            if (extracted == amount) {
               stack.consume(1, player);
               player.getInventory().placeItemBackInInventory(new ItemStack(Items.EXPERIENCE_BOTTLE));
               sub.commit();
@@ -80,8 +82,8 @@ public class ExperienceConverterBlock extends Block implements EntityBlock {
           }
         } else if (stack.is(Items.EXPERIENCE_BOTTLE)) {
           try (Transaction sub = Transaction.open(root)) {
-            long inserted = entity.getExperienceTank().insert(0, 7, sub);
-            if (inserted == 7) {
+            long inserted = entity.getExperienceTank().insert(0, amount, sub);
+            if (inserted == amount) {
               stack.consume(1, player);
               player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
               sub.commit();
